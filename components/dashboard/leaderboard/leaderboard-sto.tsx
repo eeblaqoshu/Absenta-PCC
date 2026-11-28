@@ -82,12 +82,12 @@ export function LeaderboardSto({ rekap }: { rekap: RekapPoin }) {
           </div>
           <div className="rounded-2xl bg-surface border border-[#E2E8F0] px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-muted">
             <p className="font-semibold text-primary">
-              Ketentuan Poin (Khusus Hari H)
+              Ketentuan Poin (Khusus Proker Hari H)
             </p>
             <p>+2 hadir tepat waktu • +1 terlambat</p>
             <p>0 izin disetujui • -2 alpa tanpa izin</p>
             <p className="text-secondary font-medium">
-              +2 bonus Ketuplak/Waketuplak • Rapat PJ/Rabes/Rakoor = 0 poin
+              +2 bonus Ketuplak/Waketuplak • Agenda &amp; Rapat = 0 poin
             </p>
           </div>
         </div>

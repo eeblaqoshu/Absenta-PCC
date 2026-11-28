@@ -1,17 +1,19 @@
 // lib/poin.ts
 // Aturan poin kehadiran STO. Semua angka disimpan di satu tempat supaya mudah diubah.
-import { JenisAgenda, StatusPresensi } from "@prisma/client";
+import { JenisAgenda, StatusPresensi, KategoriProker } from "@prisma/client";
 
 /**
  * Bobot poin (ketentuan pemilik sistem):
- * - Poin kehadiran HANYA dihitung pada kegiatan jenis `hari_h` (acara Hari H pelaksanaan).
+ * - Poin kehadiran HANYA berlaku untuk kategori Program Kerja (`kategori: proker`).
+ * - Kategori Agenda (`kategori: agenda`) ditiadakan dari sistem poin (selalu 0 poin).
+ * - Dalam Program Kerja, poin kehadiran HANYA dihitung pada kegiatan jenis `hari_h` (acara Hari H pelaksanaan).
  * - Rapat PJ (`rapat_pj`), Rapat Besar (`rapat_besar`), dan Rapat Koordinasi (`rapat_koordinasi`)
  *   tidak menambah maupun mengurangi poin (0 poin).
  * - hadir tepat waktu (scan ≤ BATAS_TERLAMBAT_MENIT sejak buka) ............ +2
  * - hadir namun terlambat (scan presensi terlambat) ....................... +1
  * - tidak hadir / alpa, ada izin disetujui ................................ 0
  * - tidak hadir / alpa, tanpa izin disetujui ............................. -2
- * - bonus peran kepanitiaan Ketuplak & Waketuplak ........................ +2
+ * - bonus peran kepanitiaan Ketuplak & Waketuplak (khusus Proker) ........ +2
  */
 export const BOBOT_POIN = {
   TEPAT_WAKTU: 2,
@@ -37,12 +39,22 @@ export interface KonteksPoin {
   adaIzinDisetujui: boolean;
   /** Jenis agenda; poin hanya dihitung bila bernilai `hari_h` (atau tidak disertakan). */
   jenisAgenda?: JenisAgenda | string | null;
+  /** Kategori proker; jika bernilai `agenda`, sistem poin ditiadakan (0 poin). */
+  kategoriProker?: KategoriProker | string | null;
 }
 
-/** Mengecek apakah sebuah jenis agenda dihitung poinnya (hanya acara Hari H). */
+/**
+ * Mengecek apakah sebuah kegiatan dihitung poinnya.
+ * - Jika kategori proker adalah `agenda`, poin ditiadakan (return false).
+ * - Untuk Program Kerja (`proker`), hanya jenis `hari_h` yang dihitung poinnya.
+ */
 export function adalahAgendaBerpoin(
-  jenisAgenda?: JenisAgenda | string | null
+  jenisAgenda?: JenisAgenda | string | null,
+  kategoriProker?: KategoriProker | string | null
 ): boolean {
+  if (kategoriProker === "agenda" || kategoriProker === KategoriProker.agenda) {
+    return false;
+  }
   if (!jenisAgenda) return true;
   return jenisAgenda === JenisAgenda.hari_h;
 }
@@ -81,10 +93,10 @@ export function poinDariKategori(kategori: KategoriPoin): number {
 
 /**
  * Poin untuk satu sesi presensi (satu STO).
- * Bila jenisAgenda adalah rapat_pj, rapat_besar, atau rapat_koordinasi, poin = 0.
+ * Bila kategori adalah agenda atau jenisAgenda bukan hari_h (rapat), poin = 0.
  */
 export function hitungPoin(konteks: KonteksPoin): number {
-  if (!adalahAgendaBerpoin(konteks.jenisAgenda)) {
+  if (!adalahAgendaBerpoin(konteks.jenisAgenda, konteks.kategoriProker)) {
     return 0;
   }
   return poinDariKategori(tentukanKategori(konteks));

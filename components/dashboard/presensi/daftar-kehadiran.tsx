@@ -56,7 +56,7 @@ export function DaftarKehadiran({ sesiId, isReadonly, rekap }: Props) {
   } | null>(null);
   const [prosesId, setProsesId] = useState<string | null>(null);
 
-  const berpoin = adalahAgendaBerpoin(rekap.jenisAgenda);
+  const berpoin = adalahAgendaBerpoin(rekap.jenisAgenda, rekap.kategoriProker);
 
   // Auto-refresh daftar kehadiran real-time setiap 4 detik saat sesi dibuka
   useEffect(() => {
@@ -101,7 +101,9 @@ export function DaftarKehadiran({ sesiId, isReadonly, rekap }: Props) {
             {rekap.sesiSudahDitutup
               ? berpoin
                 ? " • sesi ditutup (poin Hari H final)"
-                : " • sesi ditutup (rapat 0 poin)"
+                : rekap.kategoriProker === "agenda"
+                  ? " • sesi ditutup (agenda tanpa poin)"
+                  : " • sesi ditutup (rapat 0 poin)"
               : " • sesi sedang berjalan"}
           </p>
         </div>

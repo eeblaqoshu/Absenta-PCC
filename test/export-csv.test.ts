@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { HEADER_TABEL_CSV, selCsv, susunCsvKehadiran } from "../lib/csv-presensi";
-import { JenisAgenda, TargetPeserta } from "@prisma/client";
+import { JenisAgenda, TargetPeserta, KategoriProker } from "@prisma/client";
 
 describe("Ekspor Format CSV Presensi Terstruktur", () => {
   it("selCsv meng-escape kutip ganda dan membungkus string dengan benar", () => {
@@ -25,6 +25,7 @@ describe("Ekspor Format CSV Presensi Terstruktur", () => {
       agendaId: 10,
       judulAgenda: "Hari-H National IT Festival",
       jenisAgenda: JenisAgenda.hari_h,
+      kategoriProker: KategoriProker.proker,
       tglPelaksanaan: "2026-11-24T00:00:00.000Z",
       tglSelesai: null,
       waktuPelaksanaan: "08:00",
