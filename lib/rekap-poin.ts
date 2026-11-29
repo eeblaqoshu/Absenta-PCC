@@ -13,7 +13,7 @@ import {
   type KategoriPoin,
 } from "./poin";
 import { tanggalWib } from "./waktu";
-import { JenisAgenda, StatusIzin, StatusPeriode } from "@prisma/client";
+import { JenisAgenda, StatusIzin, StatusPeriode, KategoriProker } from "@prisma/client";
 
 const NAMA_BULAN_INDO = [
   "Januari",
@@ -146,7 +146,10 @@ export async function hitungLeaderboard(
       orderBy: { nama: "asc" },
     }),
     prisma.proker.findMany({
-      where: { periodeId: periode.id },
+      where: {
+        periodeId: periode.id,
+        kategori: KategoriProker.proker,
+      },
       select: { id: true },
     }),
   ]);

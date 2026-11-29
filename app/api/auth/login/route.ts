@@ -101,20 +101,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Validasi Temuan 1: Pastikan email telah terverifikasi oleh provider autentikasi
-    if (!decodedToken.email_verified) {
-      return NextResponse.json(
-        {
-          error: {
-            kode: "EMAIL_BELUM_VERIFIKASI",
-            pesan:
-              "Alamat email belum diverifikasi oleh provider autentikasi. Silakan verifikasi email Anda terlebih dahulu.",
-          },
-        },
-        { status: 403 },
-      );
-    }
-
     const email = decodedToken.email?.toLowerCase();
     const uid = decodedToken.uid;
 
@@ -142,7 +128,14 @@ export async function POST(req: NextRequest) {
       role = "adsek";
       redirectUrl = "/dashboard";
 
-      // Validasi Temuan 1: Cek kecocokan UID jika akun sudah memiliki firebaseUid terdaftar
+      // Jika akun adsek belum terverifikasi di Firebase, sinkronkan otomatis di background
+      if (!decodedToken.email_verified && adminAuth) {
+        adminAuth.updateUser(uid, { emailVerified: true }).catch((err) => {
+          console.warn("Gagal auto-verify email adsek di Firebase Auth:", err);
+        });
+      }
+
+      // Validasi: Cek kecocokan UID jika akun sudah memiliki firebaseUid terdaftar
       if (adsek.firebaseUid && adsek.firebaseUid !== uid) {
         return NextResponse.json(
           {
@@ -156,14 +149,29 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      // Sinkronisasi firebase_uid jika belum terisi
-      if (!adsek.firebaseUid) {
-        await prisma.akunAdsek.update({
-          where: { id: adsek.id },
-          data: { firebaseUid: uid },
-        });
-      }
+      // Sinkronisasi firebase_uid jika belum terisi dan catat waktu login terakhir
+      await prisma.akunAdsek.update({
+        where: { id: adsek.id },
+        data: {
+          terakhirLogin: new Date(),
+          ...(!adsek.firebaseUid ? { firebaseUid: uid } : {}),
+        },
+      });
     } else {
+      // Untuk STO: Pastikan email Google telah diverifikasi oleh Google
+      if (!decodedToken.email_verified) {
+        return NextResponse.json(
+          {
+            error: {
+              kode: "EMAIL_BELUM_VERIFIKASI",
+              pesan:
+                "Alamat email Google Anda belum diverifikasi. Silakan gunakan akun Google yang valid.",
+            },
+          },
+          { status: 403 },
+        );
+      }
+
       // 3. Validasi domain: Login STO wajib menggunakan akun Google resmi kampus @mhs.polines.ac.id
       if (!email.endsWith("@mhs.polines.ac.id")) {
         return NextResponse.json(

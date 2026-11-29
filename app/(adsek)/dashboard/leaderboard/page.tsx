@@ -56,7 +56,7 @@ export default async function LeaderboardPage({
             </h1>
             <p className="mt-1 text-xs text-slate-muted leading-relaxed">
               Rekap poin bulanan pengurus STO dari sesi kegiatan{" "}
-              <strong>Hari H</strong> yang telah selesai.
+              <strong>Program Kerja (Hari H)</strong> yang telah selesai.
             </p>
           </div>
 
@@ -77,15 +77,15 @@ export default async function LeaderboardPage({
                 <li className="flex items-start gap-1.5">
                   <span className="text-secondary font-bold shrink-0">•</span>
                   <span>
-                    <strong>Acara Hari H:</strong> +2 hadir tepat waktu, +1
+                    <strong>Acara Hari H (Program Kerja):</strong> +2 hadir tepat waktu, +1
                     terlambat, 0 izin disetujui, -2 alpa tanpa izin.
                   </span>
                 </li>
                 <li className="flex items-start gap-1.5">
                   <span className="text-secondary font-bold shrink-0">•</span>
                   <span>
-                    <strong>Kegiatan Non-Hari H:</strong> Rapat PJ, Rapat Besar
-                    (Rabes), dan Rapat Koordinasi (Rakoor) bernilai{" "}
+                    <strong>Agenda &amp; Rapat:</strong> Seluruh kegiatan berkategori Agenda serta Rapat PJ,
+                    Rapat Besar (Rabes), dan Rapat Koordinasi (Rakoor) bernilai{" "}
                     <strong>0 poin</strong>.
                   </span>
                 </li>

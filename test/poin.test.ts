@@ -141,4 +141,42 @@ describe("lib/poin", () => {
     assert.equal(isKetuplakAtauWaketuplak("anggota", "Anggota Sie Acara"), false);
     assert.equal(BOBOT_POIN.BONUS_KETUPLAK_WAKETUPLAK, 2);
   });
+
+  it("kegiatan dengan kategori agenda ditiadakan dari sistem poin (selalu 0 poin)", () => {
+    assert.equal(adalahAgendaBerpoin(JenisAgenda.hari_h, "agenda"), false);
+    assert.equal(adalahAgendaBerpoin(JenisAgenda.hari_h, "proker"), true);
+
+    // Walau hadir tepat waktu pada acara hari_h, jika kategori adalah agenda -> 0 poin
+    assert.equal(
+      hitungPoin({
+        status: StatusPresensi.hadir,
+        adaIzinDisetujui: false,
+        jenisAgenda: JenisAgenda.hari_h,
+        kategoriProker: "agenda",
+      }),
+      0
+    );
+
+    // Jika alpa pada agenda -> tetap 0 poin (tidak dikurangi)
+    assert.equal(
+      hitungPoin({
+        status: null,
+        adaIzinDisetujui: false,
+        jenisAgenda: JenisAgenda.hari_h,
+        kategoriProker: "agenda",
+      }),
+      0
+    );
+
+    // Kategori proker tetap mendapatkan poin normal
+    assert.equal(
+      hitungPoin({
+        status: StatusPresensi.hadir,
+        adaIzinDisetujui: false,
+        jenisAgenda: JenisAgenda.hari_h,
+        kategoriProker: "proker",
+      }),
+      2
+    );
+  });
 });

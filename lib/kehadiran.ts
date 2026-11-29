@@ -13,6 +13,7 @@ import {
   StatusPresensi,
   StatusVerifikasi,
   type TargetPeserta,
+  KategoriProker,
 } from "@prisma/client";
 
 export type StatusKehadiran =
@@ -54,6 +55,7 @@ export interface RekapKehadiranSesi {
   agendaId: number;
   judulAgenda: string;
   jenisAgenda: JenisAgenda;
+  kategoriProker: KategoriProker;
   tglPelaksanaan: string;
   tglSelesai: string | null;
   waktuPelaksanaan: string;
@@ -122,6 +124,7 @@ export async function rekapKehadiranSesi(
             select: {
               id: true,
               nama: true,
+              kategori: true,
               periode: { select: { nama: true } },
             },
           },
@@ -183,6 +186,7 @@ export async function rekapKehadiranSesi(
           status: presensiSah?.status ?? null,
           adaIzinDisetujui: iz?.status === StatusIzin.disetujui,
           jenisAgenda: sesi.agenda.jenis,
+          kategoriProker: sesi.agenda.proker.kategori,
         })
       : 0;
 
@@ -209,6 +213,7 @@ export async function rekapKehadiranSesi(
     agendaId: sesi.agendaId,
     judulAgenda: sesi.agenda.judul,
     jenisAgenda: sesi.agenda.jenis,
+    kategoriProker: sesi.agenda.proker.kategori,
     tglPelaksanaan: sesi.agenda.tglPelaksanaan.toISOString(),
     tglSelesai: sesi.agenda.tglSelesai
       ? sesi.agenda.tglSelesai.toISOString()

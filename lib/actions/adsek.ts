@@ -239,6 +239,17 @@ export async function ubahAdsekAction(
 
     // 6. Sinkronisasi perubahan ke Firebase Auth
     let firebaseUid = targetAdsek.firebaseUid;
+
+    if (password && password.length >= 6 && !adminAuth) {
+      return {
+        error: {
+          kode: "FIREBASE_UNAVAILABLE",
+          pesan:
+            "Firebase Admin belum terkonfigurasi di server. Tidak dapat memperbarui kata sandi login.",
+        },
+      };
+    }
+
     if (adminAuth) {
       try {
         if (firebaseUid) {
@@ -246,8 +257,10 @@ export async function ubahAdsekAction(
             displayName: string;
             email?: string;
             password?: string;
+            emailVerified?: boolean;
           } = {
             displayName: nama,
+            emailVerified: true,
           };
           if (email !== targetAdsek.email) {
             updateData.email = email;
@@ -255,32 +268,94 @@ export async function ubahAdsekAction(
           if (password && password.length >= 6) {
             updateData.password = password;
           }
-          await adminAuth.updateUser(firebaseUid, updateData);
+
+          try {
+            await adminAuth.updateUser(firebaseUid, updateData);
+          } catch (updateErr: unknown) {
+            const errStr = String(updateErr);
+            if (errStr.includes("auth/user-not-found")) {
+              // Jika UID tidak ditemukan di Firebase, cari user berdasarkan email
+              try {
+                const userFb = await adminAuth.getUserByEmail(targetAdsek.email);
+                firebaseUid = userFb.uid;
+                await adminAuth.updateUser(firebaseUid, updateData);
+              } catch {
+                if (password && password.length >= 6) {
+                  const newFb = await adminAuth.createUser({
+                    email,
+                    password,
+                    displayName: nama,
+                    emailVerified: true,
+                  });
+                  firebaseUid = newFb.uid;
+                } else {
+                  throw updateErr;
+                }
+              }
+            } else {
+              throw updateErr;
+            }
+          }
         } else {
-          // Cari user di Firebase berdasarkan email lama atau baru
+          // Akun belum memiliki firebase_uid di database
           try {
             const userFb = await adminAuth.getUserByEmail(targetAdsek.email);
             firebaseUid = userFb.uid;
-            await adminAuth.updateUser(firebaseUid, {
+            const updateData: {
+              displayName: string;
+              email?: string;
+              password?: string;
+              emailVerified?: boolean;
+            } = {
               displayName: nama,
               email,
-              ...(password && password.length >= 6 ? { password } : {}),
-            });
-          } catch {
-            // Jika belum ada di Firebase, buat user baru
+              emailVerified: true,
+            };
             if (password && password.length >= 6) {
-              const newFb = await adminAuth.createUser({
-                email,
-                password,
-                displayName: nama,
-                emailVerified: true,
-              });
-              firebaseUid = newFb.uid;
+              updateData.password = password;
+            }
+            await adminAuth.updateUser(firebaseUid, updateData);
+          } catch (getErr: unknown) {
+            const errStr = String(getErr);
+            if (errStr.includes("auth/user-not-found")) {
+              if (password && password.length >= 6) {
+                const newFb = await adminAuth.createUser({
+                  email,
+                  password,
+                  displayName: nama,
+                  emailVerified: true,
+                });
+                firebaseUid = newFb.uid;
+              }
+            } else {
+              throw getErr;
             }
           }
         }
       } catch (fbErr: unknown) {
-        console.warn("Gagal memperbarui data di Firebase Auth:", fbErr);
+        console.error("Gagal memperbarui data di Firebase Auth:", fbErr);
+        // Jika admin sengaja mengisi password untuk mengubah kredensial, JANGAN berikan sukses palsu
+        if (password && password.length >= 6) {
+          let errorMessage = "Gagal memperbarui kata sandi di Firebase Auth.";
+          if (fbErr instanceof Error) {
+            if (
+              fbErr.message.includes(
+                "request to https://oauth2.googleapis.com/token failed",
+              )
+            ) {
+              errorMessage =
+                "Gagal menghubungi server Firebase Google (koneksi keluar server hosting dibatasi). Silakan daftarkan/ubah kata sandi akun langsung di Firebase Console > Authentication > Users, atau gunakan tombol 'Kirim Email Reset Password'.";
+            } else {
+              errorMessage = `Gagal memperbarui kata sandi di Firebase Auth: ${fbErr.message}`;
+            }
+          }
+          return {
+            error: {
+              kode: "FIREBASE_UPDATE_ERROR",
+              pesan: errorMessage,
+            },
+          };
+        }
       }
     }
 

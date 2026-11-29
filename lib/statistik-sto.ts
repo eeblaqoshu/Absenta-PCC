@@ -55,11 +55,12 @@ export async function ambilStatistikSto(
   // 1. Ambil seluruh proker di periode ini
   const prokerList = await prisma.proker.findMany({
     where: { periodeId },
-    select: { id: true, nama: true },
+    select: { id: true, nama: true, kategori: true },
   });
 
   const prokerIds = prokerList.map((p) => p.id);
   const prokerMap = new Map(prokerList.map((p) => [p.id, p.nama]));
+  const prokerKategoriMap = new Map(prokerList.map((p) => [p.id, p.kategori]));
 
   if (prokerIds.length === 0) {
     return {
@@ -187,10 +188,13 @@ export async function ambilStatistikSto(
       adaIzinDisetujui,
     });
 
+    const kategoriProker = prokerKategoriMap.get(s.agenda.prokerId) ?? "proker";
+
     const poinSesi = hitungPoin({
       status: presensiSah?.status ?? null,
       adaIzinDisetujui,
       jenisAgenda: s.agenda.jenis,
+      kategoriProker,
     });
 
     totalPoin += poinSesi;
@@ -232,10 +236,11 @@ export async function ambilStatistikSto(
     });
   }
 
-  // 5. Bonus peran Ketuplak / Waketuplak
+  // 5. Bonus peran Ketuplak / Waketuplak (khusus kategori Program Kerja, bukan Agenda)
   let bonusPeran = 0;
   for (const k of kepanitiaanSto) {
-    if (isKetuplakAtauWaketuplak(k.peran, k.divisiPanitia)) {
+    const katProker = prokerKategoriMap.get(k.prokerId);
+    if (katProker === "proker" && isKetuplakAtauWaketuplak(k.peran, k.divisiPanitia)) {
       bonusPeran += BOBOT_POIN.BONUS_KETUPLAK_WAKETUPLAK;
     }
   }

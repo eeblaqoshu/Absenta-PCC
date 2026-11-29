@@ -195,19 +195,6 @@ export function FormEditAdsek({ initialData }: Props) {
         <p className="text-[11px] text-slate-muted">
           Isi kolom ini jika Anda ingin mengganti kata sandi akun tersebut secara langsung.
         </p>
-        <div className="pt-0.5">
-          <button
-            type="button"
-            disabled={isSendingReset}
-            onClick={handleKirimResetEmail}
-            className="text-[11px] font-semibold text-secondary hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
-          >
-            <Mail className="w-3 h-3" />
-            {isSendingReset
-              ? "Mengirim instruksi reset..."
-              : "Kirim Tautan Atur Ulang Sandi ke Email Pengguna"}
-          </button>
-        </div>
       </div>
 
       {/* Pilihan Peran / Jabatan */}
