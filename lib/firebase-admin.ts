@@ -1,6 +1,8 @@
 // lib/firebase-admin.ts
 // Inisialisasi Firebase Admin SDK (hanya dijalankan di server runtime Node)
 import dns from "node:dns";
+import http from "node:http";
+import https from "node:https";
 import { getApps, initializeApp, cert, getApp, App } from "firebase-admin/app";
 import { getAuth, Auth } from "firebase-admin/auth";
 
@@ -8,6 +10,36 @@ import { getAuth, Auth } from "firebase-admin/auth";
 if (typeof dns.setDefaultResultOrder === "function") {
   dns.setDefaultResultOrder("ipv4first");
 }
+if (https.globalAgent) {
+  (https.globalAgent as unknown as { options: { family: number } }).options = {
+    ...((https.globalAgent as unknown as { options?: object }).options || {}),
+    family: 4,
+  };
+}
+if (http.globalAgent) {
+  (http.globalAgent as unknown as { options: { family: number } }).options = {
+    ...((http.globalAgent as unknown as { options?: object }).options || {}),
+    family: 4,
+  };
+}
+
+// Intercept dns.lookup secara global agar google-auth-library selalu memakai IPv4
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const originalLookup = dns.lookup as any;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+(dns as any).lookup = function (hostname: string, options: any, callback: any) {
+  if (typeof options === "function") {
+    callback = options;
+    options = { family: 4 };
+  } else if (typeof options === "number") {
+    options = { family: 4 };
+  } else if (options && typeof options === "object") {
+    options = { ...options, family: 4 };
+  } else {
+    options = { family: 4 };
+  }
+  return originalLookup(hostname, options, callback);
+};
 
 let adminApp: App | undefined;
 let adminAuth: Auth | null = null;

@@ -149,14 +149,28 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      // Sinkronisasi firebase_uid jika belum terisi dan catat waktu login terakhir
-      await prisma.akunAdsek.update({
-        where: { id: adsek.id },
-        data: {
-          terakhirLogin: new Date(),
-          ...(!adsek.firebaseUid ? { firebaseUid: uid } : {}),
-        },
-      });
+      // Catat waktu login terakhir di database secara aman via raw SQL
+      // (Aman dari PrismaClientValidationError meskipun prisma generate belum dijalankan di cPanel)
+      try {
+        await prisma.$executeRawUnsafe(
+          "UPDATE akun_adsek SET terakhir_login = NOW() WHERE id = ?",
+          adsek.id,
+        );
+      } catch (dbErr) {
+        console.warn("Info: belum dapat mencatat terakhir_login:", dbErr);
+      }
+
+      // Sinkronisasi firebase_uid jika belum terisi
+      if (!adsek.firebaseUid) {
+        try {
+          await prisma.akunAdsek.update({
+            where: { id: adsek.id },
+            data: { firebaseUid: uid },
+          });
+        } catch (fbUidErr) {
+          console.warn("Gagal sinkronisasi firebaseUid:", fbUidErr);
+        }
+      }
     } else {
       // Untuk STO: Pastikan email Google telah diverifikasi oleh Google
       if (!decodedToken.email_verified) {
