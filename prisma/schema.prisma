@@ -122,11 +122,12 @@ model Periode {
 // ─────────────────────────────────────────────
 
 model AkunAdsek {
-  id          Int       @id @default(autoincrement())
-  nama        String
-  email       String    @unique
-  firebaseUid String?   @unique @map("firebase_uid")
-  role        RoleAdsek
+  id            Int            @id @default(autoincrement())
+  nama          String
+  email         String         @unique
+  firebaseUid   String?        @unique @map("firebase_uid")
+  role          RoleAdsek
+  terakhirLogin DateTime?      @map("terakhir_login")
 
   prokerDibuat Proker[]
   agendaDibuat Agenda[]

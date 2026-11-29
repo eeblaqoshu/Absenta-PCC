@@ -81,10 +81,16 @@ export default async function AdsekProfilPage() {
 
   // 3. Susun data untuk tabel Adsek / PI
   const adsekTableData: AdsekUserItem[] = daftarAdsek.map((item) => {
-    const rawLoginTime =
+    // Utamakan waktu login dari database MySQL (tidak bergantung koneksi server ke Google)
+    const dbLoginTime = item.terakhirLogin
+      ? item.terakhirLogin.toISOString()
+      : null;
+    const fbLoginTime =
       (item.firebaseUid ? lastSignInMap.get(item.firebaseUid) : null) ||
       lastSignInMap.get(item.email.toLowerCase()) ||
       null;
+
+    const rawLoginTime = dbLoginTime || fbLoginTime || null;
 
     return {
       id: item.id,
