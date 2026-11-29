@@ -8,10 +8,19 @@ export async function POST() {
   try {
     const session = await getSession();
     if (session?.firebaseUid && adminAuth) {
-      await adminAuth.revokeRefreshTokens(session.firebaseUid);
+      try {
+        await Promise.race([
+          adminAuth.revokeRefreshTokens(session.firebaseUid),
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error("Timeout Firebase revocation")), 1500),
+          ),
+        ]);
+      } catch (fbErr) {
+        console.warn("Info: Firebase token revocation dilewati (offline/hosting):", fbErr);
+      }
     }
   } catch (error) {
-    console.error("Gagal mencabut token sesi Firebase saat logout:", error);
+    console.warn("Info: Sesi lokal logout tetap dibersihkan:", error);
   }
 
   const response = NextResponse.json({
