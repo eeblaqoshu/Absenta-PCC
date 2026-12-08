@@ -20,6 +20,8 @@ import {
   Lock,
 } from "lucide-react";
 import type { StoItem } from "./types";
+import type { OpsiPeriode } from "@/lib/periode";
+import { FilterPeriode } from "../filter-periode";
 import { ModalStoForm } from "./modal-sto-form";
 import { ModalStoCsv } from "./modal-sto-csv";
 import { StoTable } from "./sto-table";
@@ -30,12 +32,19 @@ export type { StoItem };
 export function StoManager({
   initialSto,
   namaPeriode,
+  isPeriodeAktif = true,
+  periodeTerpilihId,
+  daftarPeriode = [],
   isAdmin = true,
 }: {
   initialSto: StoItem[];
   namaPeriode: string;
+  isPeriodeAktif?: boolean;
+  periodeTerpilihId?: number;
+  daftarPeriode?: OpsiPeriode[];
   isAdmin?: boolean;
 }) {
+  const canEdit = isAdmin && isPeriodeAktif;
   const [isPending, startTransition] = useTransition();
   const [pesan, setPesan] = useState<{
     tipe: "sukses" | "error";
@@ -58,7 +67,6 @@ export function StoManager({
   const [emailGoogle, setEmailGoogle] = useState("");
   const [jabatan, setJabatan] = useState("");
   const [divisi, setDivisi] = useState("");
-  const [ttd, setTtd] = useState<string | null>(null);
 
   // CSV Import State
   const [csvPreview, setCsvPreview] = useState<CsvBarisSto[]>([]);
@@ -98,7 +106,6 @@ export function StoManager({
     setEmailGoogle("");
     setJabatan("");
     setDivisi("");
-    setTtd(null);
     setStoSedangDiedit(null);
   };
 
@@ -109,7 +116,6 @@ export function StoManager({
     setEmailGoogle(item.emailGoogle);
     setJabatan(item.jabatan || "");
     setDivisi(item.divisi || "");
-    setTtd(item.ttd || null);
     setModalEditBuka(true);
   };
 
@@ -123,9 +129,6 @@ export function StoManager({
     formData.append("emailGoogle", emailGoogle);
     formData.append("jabatan", jabatan);
     formData.append("divisi", divisi);
-    if (ttd && ttd !== "__HAPUS__") {
-      formData.append("ttd", ttd);
-    }
 
     startTransition(async () => {
       const res = await tambahStoAction(null, formData);
@@ -150,11 +153,6 @@ export function StoManager({
     formData.append("emailGoogle", emailGoogle);
     formData.append("jabatan", jabatan);
     formData.append("divisi", divisi);
-    if (ttd === "__HAPUS__") {
-      formData.append("ttd", "__HAPUS__");
-    } else if (ttd && ttd !== stoSedangDiedit.ttd) {
-      formData.append("ttd", ttd);
-    }
 
     startTransition(async () => {
       const res = await ubahStoAction(stoSedangDiedit.id, formData);
@@ -275,68 +273,92 @@ export function StoManager({
     document.body.removeChild(link);
   };
 
-  const totalSudahTtd = useMemo(
-    () => initialSto.filter((s) => Boolean(s.ttd)).length,
-    [initialSto],
-  );
-
   return (
     <div className="space-y-6">
       {/* Header Banner Card */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-white border border-[#E2E8F0] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1.5">
-            <div className="inline-flex items-center gap-1.5 shrink-0">
-              <span className="w-2.5 h-2.5 rounded-full bg-accent animate-pulse shrink-0" />
-              <span className="text-xs font-semibold text-secondary whitespace-nowrap">
-                {namaPeriode}
-              </span>
+      <div className="p-5 sm:p-6 rounded-3xl bg-white border border-[#E2E8F0] shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1.5">
+              <div className="inline-flex items-center gap-1.5 shrink-0">
+                <span
+                  className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                    isPeriodeAktif ? "bg-accent animate-pulse" : "bg-slate-400"
+                  }`}
+                />
+                <span className="text-xs font-semibold text-secondary whitespace-nowrap">
+                  {namaPeriode}
+                </span>
+              </div>
+              {!isPeriodeAktif && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-highlight/20 text-[#B45309] border border-highlight/40 text-[10px] font-bold uppercase tracking-wider">
+                  Arsip (Read-only)
+                </span>
+              )}
             </div>
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-primary">
+              Data Kepengurusan STO
+            </h2>
+            <p className="text-xs text-slate-muted mt-1 leading-relaxed">
+              {isPeriodeAktif
+                ? "Kelola master data pengurus organisasi dan impor CSV."
+                : "Menampilkan arsip data pengurus STO pada periode yang telah selesai."}
+            </p>
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-primary">
-            Data Kepengurusan STO
-          </h2>
-          <p className="text-xs text-slate-muted mt-1 leading-relaxed">
-            Kelola master data pengurus organisasi, tanda tangan digital (TTD)
-            per STO, serta impor CSV.
-          </p>
+
+          {canEdit ? (
+            <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-auto">
+              <button
+                type="button"
+                suppressHydrationWarning
+                onClick={() => {
+                  setCsvPreview([]);
+                  setCsvHasil(null);
+                  setCsvFileName("");
+                  setModalCsvBuka(true);
+                }}
+                className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-[#CBD5E1] text-navy text-xs font-semibold hover:bg-surface shadow-sm transition-all cursor-pointer"
+              >
+                <Upload className="w-4 h-4 text-secondary" />
+                Impor CSV
+              </button>
+
+              <button
+                type="button"
+                suppressHydrationWarning
+                onClick={() => {
+                  resetForm();
+                  setModalTambahBuka(true);
+                }}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-secondary hover:bg-primary text-white text-xs font-semibold shadow-md shadow-secondary/25 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                Tambah STO
+              </button>
+            </div>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border border-[#E2E8F0] text-slate-muted text-xs font-semibold shrink-0 self-start sm:self-auto">
+              <Lock className="w-3.5 h-3.5 text-secondary" />
+              {!isPeriodeAktif
+                ? "Mode Baca (Arsip Periode)"
+                : "Mode Baca (Kelola Khusus Admin)"}
+            </span>
+          )}
         </div>
 
-        {isAdmin ? (
-          <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-auto">
-            <button
-              type="button"
-              suppressHydrationWarning
-              onClick={() => {
-                setCsvPreview([]);
-                setCsvHasil(null);
-                setCsvFileName("");
-                setModalCsvBuka(true);
-              }}
-              className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-[#CBD5E1] text-navy text-xs font-semibold hover:bg-surface shadow-sm transition-all cursor-pointer"
-            >
-              <Upload className="w-4 h-4 text-secondary" />
-              Impor CSV
-            </button>
-
-            <button
-              type="button"
-              suppressHydrationWarning
-              onClick={() => {
-                resetForm();
-                setModalTambahBuka(true);
-              }}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-secondary hover:bg-primary text-white text-xs font-semibold shadow-md shadow-secondary/25 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              Tambah STO
-            </button>
+        {/* Pemilih Periode (Aktif & Arsip) */}
+        {daftarPeriode.length > 0 && periodeTerpilihId !== undefined && (
+          <div className="pt-3 border-t border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <FilterPeriode
+              periodeTerpilihId={periodeTerpilihId}
+              daftarPeriode={daftarPeriode}
+            />
+            {!isPeriodeAktif && (
+              <p className="text-[11px] text-[#B45309] font-medium">
+                Periode selesai bersifat read-only. Penambahan, perubahan, dan penghapusan STO dinonaktifkan.
+              </p>
+            )}
           </div>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border border-[#E2E8F0] text-slate-muted text-xs font-semibold shrink-0 self-start sm:self-auto">
-            <Lock className="w-3.5 h-3.5 text-secondary" />
-            Mode Baca (Kelola &amp; Upload TTD Khusus Admin)
-          </span>
         )}
       </div>
 
@@ -399,13 +421,13 @@ export function StoManager({
       <StoTable
         data={filteredSto}
         isPending={isPending}
-        isAdmin={isAdmin}
+        isAdmin={canEdit}
         onEdit={handleOpenEdit}
         onHapus={handleHapusSto}
       />
 
       {/* Modal Tambah / Edit STO */}
-      {isAdmin && (
+      {canEdit && (
         <ModalStoForm
           isOpen={modalTambahBuka || modalEditBuka}
           isEdit={modalEditBuka}
@@ -416,13 +438,11 @@ export function StoManager({
           emailGoogle={emailGoogle}
           jabatan={jabatan}
           divisi={divisi}
-          ttd={ttd}
           setNama={setNama}
           setNim={setNim}
           setEmailGoogle={setEmailGoogle}
           setJabatan={setJabatan}
           setDivisi={setDivisi}
-          setTtd={setTtd}
           onClose={() => {
             setModalTambahBuka(false);
             setModalEditBuka(false);
@@ -433,7 +453,7 @@ export function StoManager({
       )}
 
       {/* Modal Impor CSV */}
-      {isAdmin && (
+      {canEdit && (
         <ModalStoCsv
           isOpen={modalCsvBuka}
           isPending={isPending}

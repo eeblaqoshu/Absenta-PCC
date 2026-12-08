@@ -4,7 +4,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, FileDown, Upload } from "lucide-react";
+import { ArrowLeft, FileDown } from "lucide-react";
 import { formatLabelDivisi } from "@/lib/divisi";
 import type { BarisKehadiran, RekapKehadiranSesi } from "@/lib/kehadiran";
 
@@ -12,7 +12,6 @@ export interface PenandatanganDaftarHadir {
   jabatan: string;
   nama: string;
   nim: string;
-  ttd: string | null;
 }
 
 interface ExportPdfDaftarHadirProps {
@@ -22,7 +21,6 @@ interface ExportPdfDaftarHadirProps {
   acaraDefault: string;
   subjudulDefault: string;
   penandatanganDefault: PenandatanganDaftarHadir;
-  isAdmin: boolean;
 }
 
 const URUTAN_SIE = [
@@ -122,7 +120,6 @@ export function ExportPdfDaftarHadir({
   acaraDefault,
   subjudulDefault,
   penandatanganDefault,
-  isAdmin,
 }: ExportPdfDaftarHadirProps) {
   const [subjudul, setSubjudul] = useState(subjudulDefault);
   const [acara, setAcara] = useState(acaraDefault);
@@ -131,12 +128,6 @@ export function ExportPdfDaftarHadir({
   const [nimTtd, setNimTtd] = useState(penandatanganDefault.nim);
 
   const barisTerurut = urutkanPeserta(rekap.baris);
-
-  const pesertaHadir = barisTerurut.filter(
-    (b) => b.statusKehadiran === "hadir" || b.statusKehadiran === "terlambat",
-  );
-  const hadirDenganTtd = pesertaHadir.filter((b) => Boolean(b.ttd)).length;
-  const hadirTanpaTtd = pesertaHadir.length - hadirDenganTtd;
 
   return (
     <div className="space-y-5 pb-12 print:space-y-0 print:pb-0">
@@ -183,22 +174,11 @@ export function ExportPdfDaftarHadir({
               Export PDF Daftar Hadir
             </h1>
             <p className="text-xs text-slate-muted">
-              TTD digital otomatis terlampir pada kolom tanda tangan bagi
-              peserta yang sudah absen ({hadirDenganTtd}/{pesertaHadir.length}{" "}
-              peserta hadir memiliki TTD).
+              Pratinjau daftar hadir siap cetak dalam format resmi A4 dengan kolom tanda tangan basah.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            {hadirTanpaTtd > 0 && isAdmin && (
-              <Link
-                href="/dashboard/sto"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-surface hover:bg-white text-xs font-semibold text-navy transition-colors"
-              >
-                <Upload className="w-3.5 h-3.5 text-secondary" />
-                Upload Source TTD ({hadirTanpaTtd} belum ada)
-              </Link>
-            )}
             <button
               type="button"
               suppressHydrationWarning
@@ -399,12 +379,6 @@ export function ExportPdfDaftarHadir({
                       {ganjil && (
                         <div className="flex flex-col h-9">
                           <span className="text-[10px] leading-none">{no}</span>
-                          {hadirSah && b.ttd && (
-                            <div
-                              className="w-full flex-1 bg-contain bg-center bg-no-repeat"
-                              style={{ backgroundImage: `url("${b.ttd}")` }}
-                            />
-                          )}
                         </div>
                       )}
                     </td>
@@ -414,12 +388,6 @@ export function ExportPdfDaftarHadir({
                       {!ganjil && (
                         <div className="flex flex-col h-9">
                           <span className="text-[10px] leading-none">{no}</span>
-                          {hadirSah && b.ttd && (
-                            <div
-                              className="w-full flex-1 bg-contain bg-center bg-no-repeat"
-                              style={{ backgroundImage: `url("${b.ttd}")` }}
-                            />
-                          )}
                         </div>
                       )}
                     </td>
@@ -434,17 +402,7 @@ export function ExportPdfDaftarHadir({
         <div className="mt-7 flex justify-end break-inside-avoid">
           <div className="w-56 text-[12px] leading-snug text-[#000000]">
             <p>{jabatanTtd},</p>
-            <div className="h-16 my-1 flex items-center">
-              {penandatanganDefault.ttd &&
-              namaTtd.trim() === penandatanganDefault.nama.trim() ? (
-                <div
-                  className="w-36 h-14 bg-contain bg-left bg-no-repeat"
-                  style={{
-                    backgroundImage: `url("${penandatanganDefault.ttd}")`,
-                  }}
-                />
-              ) : null}
-            </div>
+            <div className="h-16 my-1" />
             <p className="font-semibold">{namaTtd}</p>
             {nimTtd.trim() && <p>NIM {nimTtd}</p>}
           </div>

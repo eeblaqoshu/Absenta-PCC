@@ -2,20 +2,38 @@
 import { requireAdsek } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { StoManager } from "@/components/dashboard/sto";
+import { pilihPeriodeTampil } from "@/lib/periode";
 import { StatusPeriode } from "@prisma/client";
 import Link from "next/link";
 import { AlertCircle, Calendar } from "lucide-react";
 
-export default async function StoPage() {
+interface StoPageProps {
+  searchParams?: Promise<{ periode?: string }>;
+}
+
+export default async function StoPage({ searchParams }: StoPageProps) {
   const adsek = await requireAdsek();
   const canManage = adsek.role === "admin" || adsek.role === "sekretaris_inti";
 
-  // Ambil periode aktif
-  const periodeAktif = await prisma.periode.findFirst({
-    where: { status: StatusPeriode.aktif },
+  const resolvedParams = searchParams ? await searchParams : {};
+  const periodeParam =
+    typeof resolvedParams.periode === "string"
+      ? resolvedParams.periode
+      : undefined;
+
+  // Ambil semua periode (aktif lebih dulu, lalu arsip terbaru)
+  const daftarPeriode = await prisma.periode.findMany({
+    orderBy: [{ status: "asc" }, { tglMulai: "desc" }],
+    select: {
+      id: true,
+      nama: true,
+      status: true,
+    },
   });
 
-  if (!periodeAktif) {
+  const periodeTerpilih = pilihPeriodeTampil(daftarPeriode, periodeParam);
+
+  if (!periodeTerpilih) {
     return (
       <div className="p-8 rounded-2xl bg-white border border-[#E2E8F0] text-center space-y-4 max-w-lg mx-auto my-8 shadow-sm">
         <div className="w-12 h-12 rounded-2xl bg-highlight/15 text-primary flex items-center justify-center mx-auto">
@@ -23,10 +41,10 @@ export default async function StoPage() {
         </div>
         <div>
           <h2 className="text-base font-bold text-primary">
-            Tidak Ada Periode Aktif
+            Belum Ada Periode Kepengurusan
           </h2>
           <p className="text-xs text-slate-muted mt-1">
-            Data STO wajib terikat ke periode kepengurusan aktif. Silakan buka
+            Data STO wajib terikat ke periode kepengurusan. Silakan buka
             periode baru terlebih dahulu.
           </p>
         </div>
@@ -43,17 +61,23 @@ export default async function StoPage() {
     );
   }
 
-  // Ambil daftar STO pada periode aktif
+  // Ambil daftar STO pada periode yang dipilih (aktif atau arsip)
   const daftarSto = await prisma.sto.findMany({
-    where: { periodeId: periodeAktif.id },
+    where: { periodeId: periodeTerpilih.id },
     orderBy: { nama: "asc" },
   });
+
+  const isPeriodeAktif = periodeTerpilih.status === StatusPeriode.aktif;
 
   return (
     <div className="py-2 space-y-6">
       <StoManager
+        key={periodeTerpilih.id}
         initialSto={daftarSto}
-        namaPeriode={periodeAktif.nama}
+        namaPeriode={periodeTerpilih.nama}
+        isPeriodeAktif={isPeriodeAktif}
+        periodeTerpilihId={periodeTerpilih.id}
+        daftarPeriode={daftarPeriode}
         isAdmin={canManage}
       />
     </div>

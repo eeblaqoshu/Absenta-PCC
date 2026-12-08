@@ -1,18 +1,20 @@
 // app/(adsek)/dashboard/leaderboard/page.tsx
-// Papan poin kehadiran STO per bulan pada periode aktif (khusus kegiatan Hari H saja, hanya untuk role admin).
+// Papan poin kehadiran STO per bulan pada periode aktif atau arsip (khusus kegiatan Hari H Proker, hanya untuk role admin).
 import { requireAdsek } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { hitungLeaderboard } from "@/lib/rekap-poin";
+import { pilihPeriodeTampil } from "@/lib/periode";
 import {
   LeaderboardSto,
   FilterBulanLeaderboard,
 } from "@/components/dashboard/leaderboard";
+import { FilterPeriode } from "@/components/dashboard/filter-periode";
 import { StatusPeriode } from "@prisma/client";
 import { Info } from "lucide-react";
 import { redirect } from "next/navigation";
 
 interface LeaderboardPageProps {
-  searchParams?: Promise<{ bulan?: string }>;
+  searchParams?: Promise<{ bulan?: string; periode?: string }>;
 }
 
 export default async function LeaderboardPage({
@@ -27,13 +29,25 @@ export default async function LeaderboardPage({
   const resolvedParams = searchParams ? await searchParams : {};
   const bulanParam =
     typeof resolvedParams.bulan === "string" ? resolvedParams.bulan : undefined;
+  const periodeParam =
+    typeof resolvedParams.periode === "string"
+      ? resolvedParams.periode
+      : undefined;
 
-  const periodeAktif = await prisma.periode.findFirst({
-    where: { status: StatusPeriode.aktif },
+  const daftarPeriode = await prisma.periode.findMany({
+    orderBy: [{ status: "asc" }, { tglMulai: "desc" }],
+    select: {
+      id: true,
+      nama: true,
+      status: true,
+    },
   });
 
+  const periodeTerpilih = pilihPeriodeTampil(daftarPeriode, periodeParam);
+  const isPeriodeAktif = periodeTerpilih?.status === StatusPeriode.aktif;
+
   const rekap = await hitungLeaderboard(
-    periodeAktif?.id,
+    periodeTerpilih?.id,
     new Date(),
     bulanParam,
   );
@@ -45,11 +59,20 @@ export default async function LeaderboardPage({
           <div>
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1.5">
               <div className="inline-flex items-center gap-1.5 shrink-0">
-                <span className="w-2.5 h-2.5 rounded-full bg-accent animate-pulse shrink-0" />
+                <span
+                  className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                    isPeriodeAktif ? "bg-accent animate-pulse" : "bg-slate-400"
+                  }`}
+                />
                 <span className="text-xs font-semibold whitespace-nowrap text-secondary">
                   {rekap.periodeNama ?? "Belum Ada Periode Aktif"}
                 </span>
               </div>
+              {periodeTerpilih && !isPeriodeAktif && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-highlight/20 text-[#B45309] border border-highlight/40 text-[10px] font-bold uppercase tracking-wider">
+                  Arsip
+                </span>
+              )}
             </div>
             <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-primary leading-tight">
               Leaderboard Poin Kehadiran
@@ -60,10 +83,21 @@ export default async function LeaderboardPage({
             </p>
           </div>
 
-          <FilterBulanLeaderboard
-            bulanAktif={rekap.bulanAktif}
-            opsiBulan={rekap.opsiBulan}
-          />
+          <div className="flex flex-col gap-2 w-full sm:w-[340px] shrink-0">
+            {periodeTerpilih && (
+              <FilterPeriode
+                periodeTerpilihId={periodeTerpilih.id}
+                daftarPeriode={daftarPeriode}
+                resetParams={["bulan"]}
+                fullWidth
+              />
+            )}
+            <FilterBulanLeaderboard
+              bulanAktif={rekap.bulanAktif}
+              opsiBulan={rekap.opsiBulan}
+              fullWidth
+            />
+          </div>
         </div>
 
         <div className="pt-2 sm:pt-3 border-t border-[#E2E8F0]">

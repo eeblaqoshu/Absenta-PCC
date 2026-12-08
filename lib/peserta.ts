@@ -14,12 +14,6 @@ export interface PesertaAgenda {
   jabatan: string | null;
   peran: PeranPanitia | null;
   divisiPanitia: string | null;
-  ttd: string | null;
-}
-
-export interface OpsiAmbilPeserta {
-  /** Sertakan data URL tanda tangan digital STO (default false agar query ringkasan tetap ringan). */
-  sertakanTtd?: boolean;
 }
 
 /**
@@ -27,11 +21,8 @@ export interface OpsiAmbilPeserta {
  * belum presensi), urut nama.
  */
 export async function ambilPesertaAgenda(
-  agendaId: number,
-  opsi?: OpsiAmbilPeserta
+  agendaId: number
 ): Promise<PesertaAgenda[]> {
-  const sertakanTtd = Boolean(opsi?.sertakanTtd);
-
   const agenda = await prisma.agenda.findUnique({
     where: { id: agendaId },
     select: {
@@ -52,7 +43,6 @@ export async function ambilPesertaAgenda(
         nim: true,
         divisi: true,
         jabatan: true,
-        ...(sertakanTtd ? { ttd: true } : {}),
       },
       orderBy: { nama: "asc" },
     }),
@@ -82,7 +72,6 @@ export async function ambilPesertaAgenda(
         jabatan: sto.jabatan,
         peran,
         divisiPanitia: dataPanitia?.divisiPanitia ?? null,
-        ttd: sertakanTtd && "ttd" in sto ? (sto.ttd as string | null) : null,
       });
     }
   }

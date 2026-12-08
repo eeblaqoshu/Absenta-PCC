@@ -30,7 +30,6 @@ export const HEADER_TABEL_CSV = [
   "Waktu Presensi",
   "Terlambat (Menit)",
   "Jarak Lokasi",
-  "Keterangan TTD",
 ] as const;
 
 /**
@@ -95,11 +94,6 @@ export function susunCsvKehadiran(rekap: RekapKehadiranSesi): string {
       jarakStr = b.manual ? "Input Manual" : `${b.jarakM ?? 0} m`;
     }
 
-    let ketTtd = "—";
-    if (hadirSah) {
-      ketTtd = b.ttd ? "TTD Terlampir" : "Hadir (Belum Upload TTD)";
-    }
-
     const peranJabatan = b.divisiPanitia || b.jabatan || "—";
 
     baris.push(
@@ -113,7 +107,6 @@ export function susunCsvKehadiran(rekap: RekapKehadiranSesi): string {
         waktuPresensi,
         menitTerlambatStr,
         jarakStr,
-        ketTtd,
       ])
     );
   });

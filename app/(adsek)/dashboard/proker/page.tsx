@@ -2,23 +2,35 @@
 import { requireAdsek } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ProkerList } from "@/components/dashboard/proker";
+import { pilihPeriodeTampil } from "@/lib/periode";
 import { StatusPeriode } from "@prisma/client";
 import Link from "next/link";
 import { AlertCircle, Calendar } from "lucide-react";
 
-export default async function ProkerPage() {
+interface ProkerPageProps {
+  searchParams?: Promise<{ periode?: string }>;
+}
+
+export default async function ProkerPage({ searchParams }: ProkerPageProps) {
   await requireAdsek();
 
-  // Cari periode aktif (atau periode terbaru jika belum ada yang aktif)
-  const periodeAktif = await prisma.periode.findFirst({
-    where: { status: StatusPeriode.aktif },
+  const resolvedParams = searchParams ? await searchParams : {};
+  const periodeParam =
+    typeof resolvedParams.periode === "string"
+      ? resolvedParams.periode
+      : undefined;
+
+  // Ambil semua periode (aktif lebih dulu, lalu arsip terbaru)
+  const daftarPeriode = await prisma.periode.findMany({
+    orderBy: [{ status: "asc" }, { tglMulai: "desc" }],
+    select: {
+      id: true,
+      nama: true,
+      status: true,
+    },
   });
 
-  const periodeTerkini =
-    periodeAktif ||
-    (await prisma.periode.findFirst({
-      orderBy: { tglMulai: "desc" },
-    }));
+  const periodeTerkini = pilihPeriodeTampil(daftarPeriode, periodeParam);
 
   if (!periodeTerkini) {
     return (
@@ -46,7 +58,7 @@ export default async function ProkerPage() {
     );
   }
 
-  // Ambil daftar proker untuk periode ini
+  // Ambil daftar proker untuk periode terpilih (aktif atau arsip)
   const daftarProker = await prisma.proker.findMany({
     where: { periodeId: periodeTerkini.id },
     include: {
@@ -66,9 +78,12 @@ export default async function ProkerPage() {
   return (
     <div className="py-2">
       <ProkerList
+        key={periodeTerkini.id}
         initialProker={daftarProker}
         namaPeriode={periodeTerkini.nama}
         isPeriodeAktif={periodeTerkini.status === StatusPeriode.aktif}
+        periodeTerpilihId={periodeTerkini.id}
+        daftarPeriode={daftarPeriode}
       />
     </div>
   );

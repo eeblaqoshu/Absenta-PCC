@@ -1,5 +1,5 @@
 // components/dashboard/daftar-kehadiran.tsx
-// Tabel kelola kehadiran satu sesi (adsek): status per peserta, lampiran TTD otomatis,
+// Tabel kelola kehadiran satu sesi (adsek): status per peserta,
 // koreksi status/izin manual via dropdown, verifikasi radius, dan ekspor CSV.
 "use client";
 
@@ -152,17 +152,12 @@ export function DaftarKehadiran({ sesiId, isReadonly, rekap }: Props) {
             <tr>
               <th className="px-3 py-3">Peserta</th>
               <th className="px-3 py-3">Status</th>
-              <th className="px-3 py-3">TTD Otomatis</th>
               <th className="px-3 py-3">Atur Status (Manual)</th>
               <th className="px-3 py-3">Radius</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E2E8F0]">
             {rekap.baris.map((b) => {
-              const sudahHadirSah =
-                b.statusKehadiran === "hadir" ||
-                b.statusKehadiran === "terlambat";
-
               return (
                 <tr key={b.stoId} className="align-middle">
                   <td className="px-3 py-3 whitespace-nowrap">
@@ -196,28 +191,6 @@ export function DaftarKehadiran({ sesiId, isReadonly, rekap }: Props) {
                         ({b.poin > 0 ? "+" : ""}
                         {b.poin} poin)
                       </span>
-                    )}
-                  </td>
-                  <td className="px-3 py-2.5 whitespace-nowrap">
-                    {sudahHadirSah ? (
-                      b.ttd ? (
-                        <div
-                          role="img"
-                          aria-label={`TTD ${b.nama}`}
-                          className="w-28 h-11 p-1.5 rounded-xl bg-surface border border-[#E2E8F0] overflow-hidden"
-                        >
-                          <div
-                            className="w-full h-full bg-contain bg-center bg-no-repeat"
-                            style={{ backgroundImage: `url("${b.ttd}")` }}
-                          />
-                        </div>
-                      ) : (
-                        <span className="text-[10px] text-slate-muted italic">
-                          TTD belum diunggah Admin
-                        </span>
-                      )
-                    ) : (
-                      <span className="text-slate-muted">-</span>
                     )}
                   </td>
                   <td className="px-3 py-3 whitespace-nowrap">

@@ -57,7 +57,6 @@ describe("Ekspor Format CSV Presensi Terstruktur", () => {
           jabatan: "Staff",
           peran: null,
           divisiPanitia: "Divisi Acara",
-          ttd: "data:image/png;base64,iVBORw0KGgo=",
           presensiId: 100,
           status: "hadir",
           waktuScan: "2026-11-24T07:53:00.000Z",
@@ -78,7 +77,6 @@ describe("Ekspor Format CSV Presensi Terstruktur", () => {
           jabatan: "Koordinator",
           peran: null,
           divisiPanitia: null,
-          ttd: null,
           presensiId: null,
           status: null,
           waktuScan: null,
@@ -98,7 +96,6 @@ describe("Ekspor Format CSV Presensi Terstruktur", () => {
     assert.ok(csv.includes('"DAFTAR HADIR KEGIATAN UKM PCC"'));
     assert.ok(csv.includes(HEADER_TABEL_CSV.map(selCsv).join(",")));
     assert.ok(csv.includes('"Dep. Software"'));
-    assert.ok(csv.includes('"TTD Terlampir"'));
     assert.ok(csv.includes('"RINGKASAN KEHADIRAN"'));
   });
 });

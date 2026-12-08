@@ -21,8 +21,11 @@ import {
   Loader2,
   CheckCircle2,
   AlertCircle,
+  Lock,
 } from "lucide-react";
 import Link from "next/link";
+import type { OpsiPeriode } from "@/lib/periode";
+import { FilterPeriode } from "../filter-periode";
 
 interface ProkerItem {
   id: number;
@@ -43,10 +46,14 @@ export function ProkerList({
   initialProker,
   namaPeriode,
   isPeriodeAktif,
+  periodeTerpilihId,
+  daftarPeriode = [],
 }: {
   initialProker: ProkerItem[];
   namaPeriode: string;
   isPeriodeAktif: boolean;
+  periodeTerpilihId?: number;
+  daftarPeriode?: OpsiPeriode[];
 }) {
   const [isPending, startTransition] = useTransition();
   const [pesan, setPesan] = useState<{
@@ -148,40 +155,68 @@ export function ProkerList({
   return (
     <div className="space-y-6">
       {/* Header Banner Card */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-white border border-[#E2E8F0] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1.5">
-            <div className="inline-flex items-center gap-1.5 shrink-0">
-              <span
-                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                  isPeriodeAktif ? "bg-accent animate-pulse" : "bg-slate-400"
-                }`}
-              />
-              <span className="text-xs font-semibold whitespace-nowrap text-secondary">
-                {namaPeriode}
-              </span>
+      <div className="p-5 sm:p-6 rounded-3xl bg-white border border-[#E2E8F0] shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1.5">
+              <div className="inline-flex items-center gap-1.5 shrink-0">
+                <span
+                  className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                    isPeriodeAktif ? "bg-accent animate-pulse" : "bg-slate-400"
+                  }`}
+                />
+                <span className="text-xs font-semibold whitespace-nowrap text-secondary">
+                  {namaPeriode}
+                </span>
+              </div>
+              {!isPeriodeAktif && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-highlight/20 text-[#B45309] border border-highlight/40 text-[10px] font-bold uppercase tracking-wider">
+                  Arsip (Read-only)
+                </span>
+              )}
             </div>
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-primary flex items-center gap-2">
+              Program Kerja dan Agenda
+            </h2>
+            <p className="text-xs text-slate-muted mt-1 leading-relaxed">
+              {isPeriodeAktif
+                ? "Kelola seluruh program kerja organisasi, susunan panitia (PI/PJ/Anggota), dan agenda kegiatan."
+                : "Menampilkan arsip program kerja, kepanitiaan, dan riwayat presensi pada periode yang telah selesai."}
+            </p>
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-primary flex items-center gap-2">
-            Program Kerja dan Agenda
-          </h2>
-          <p className="text-xs text-slate-muted mt-1 leading-relaxed">
-            Kelola seluruh program kerja organisasi, susunan panitia
-            (PI/PJ/Anggota), dan agenda kegiatan.
-          </p>
+
+          {isPeriodeAktif ? (
+            <button
+              onClick={() => {
+                resetForm();
+                setModalBuka(true);
+              }}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-secondary hover:bg-primary text-white text-xs font-semibold shadow-md shadow-secondary/25 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer shrink-0 self-start sm:self-auto"
+            >
+              <Plus className="w-4 h-4" />
+              Buat Baru
+            </button>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border border-[#E2E8F0] text-slate-muted text-xs font-semibold shrink-0 self-start sm:self-auto">
+              <Lock className="w-3.5 h-3.5 text-secondary" />
+              Mode Baca (Arsip Periode)
+            </span>
+          )}
         </div>
 
-        {isPeriodeAktif && (
-          <button
-            onClick={() => {
-              resetForm();
-              setModalBuka(true);
-            }}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-secondary hover:bg-primary text-white text-xs font-semibold shadow-md shadow-secondary/25 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer shrink-0 self-start sm:self-auto"
-          >
-            <Plus className="w-4 h-4" />
-            Buat Baru
-          </button>
+        {/* Pemilih Periode (Aktif & Arsip) */}
+        {daftarPeriode.length > 0 && periodeTerpilihId !== undefined && (
+          <div className="pt-3 border-t border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <FilterPeriode
+              periodeTerpilihId={periodeTerpilihId}
+              daftarPeriode={daftarPeriode}
+            />
+            {!isPeriodeAktif && (
+              <p className="text-[11px] text-[#B45309] font-medium">
+                Periode selesai bersifat read-only. Anda tetap dapat membuka detail untuk melihat daftar hadir &amp; ekspor CSV.
+              </p>
+            )}
+          </div>
         )}
       </div>
 

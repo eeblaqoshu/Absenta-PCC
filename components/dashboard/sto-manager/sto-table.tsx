@@ -1,7 +1,7 @@
 // components/dashboard/sto-manager/sto-table.tsx
 "use client";
 
-import { Edit2, Trash2, Upload } from "lucide-react";
+import { Edit2, Trash2 } from "lucide-react";
 import { formatLabelDivisi } from "@/lib/divisi";
 import type { StoItem } from "./types";
 
@@ -31,7 +31,6 @@ export function StoTable({
               <th className="px-5 py-3.5">Email Google</th>
               <th className="px-5 py-3.5">Jabatan</th>
               <th className="px-5 py-3.5">Div/Dep</th>
-              <th className="px-5 py-3.5">TTD Digital</th>
               {isAdmin && <th className="px-5 py-3.5 text-right">Aksi</th>}
             </tr>
           </thead>
@@ -39,7 +38,7 @@ export function StoTable({
             {data.length === 0 ? (
               <tr>
                 <td
-                  colSpan={isAdmin ? 7 : 6}
+                  colSpan={isAdmin ? 6 : 5}
                   className="px-6 py-12 text-center text-slate-muted"
                 >
                   Tidak ada data pengurus STO yang sesuai.
@@ -74,35 +73,6 @@ export function StoTable({
                       {formatLabelDivisi(item.divisi)}
                     </span>
                   </td>
-                  <td className="px-5 py-3 whitespace-nowrap">
-                    {item.ttd ? (
-                      <div
-                        role="img"
-                        aria-label={`TTD ${item.nama}`}
-                        className="w-28 h-11 p-1.5 rounded-xl bg-surface border border-[#E2E8F0] overflow-hidden"
-                      >
-                        <div
-                          className="w-full h-full bg-contain bg-center bg-no-repeat"
-                          style={{ backgroundImage: `url("${item.ttd}")` }}
-                        />
-                      </div>
-                    ) : isAdmin ? (
-                      <button
-                        type="button"
-                        suppressHydrationWarning
-                        onClick={() => onEdit(item)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-dashed border-[#CBD5E1] text-[11px] font-medium text-slate-muted hover:border-secondary hover:text-secondary transition-colors cursor-pointer"
-                        title="Tambahkan TTD digital pengurus ini"
-                      >
-                        <Upload className="w-3 h-3" />
-                        Upload TTD
-                      </button>
-                    ) : (
-                      <span className="text-[11px] text-slate-muted">
-                        Belum ada
-                      </span>
-                    )}
-                  </td>
                   {isAdmin && (
                     <td className="px-5 py-4 whitespace-nowrap text-right">
                       <div className="flex items-center justify-end gap-1">
@@ -110,7 +80,7 @@ export function StoTable({
                           type="button"
                           suppressHydrationWarning
                           onClick={() => onEdit(item)}
-                          title="Edit Pengurus & TTD"
+                          title="Edit Pengurus"
                           className="p-1.5 rounded-lg text-slate-muted hover:text-secondary hover:bg-secondary/10 transition-colors cursor-pointer"
                         >
                           <Edit2 className="w-3.5 h-3.5" />

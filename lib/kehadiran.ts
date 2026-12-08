@@ -74,11 +74,6 @@ export interface RekapKehadiranSesi {
   ringkasan: RingkasanKehadiran;
 }
 
-export interface OpsiRekapKehadiran {
-  /** Sertakan tanda tangan digital STO pada setiap baris peserta. */
-  sertakanTtd?: boolean;
-}
-
 /** Hitung ringkasan dari daftar baris kehadiran. */
 export function ringkasKehadiran(baris: BarisKehadiran[]): RingkasanKehadiran {
   return {
@@ -99,8 +94,7 @@ export function ringkasKehadiran(baris: BarisKehadiran[]): RingkasanKehadiran {
  */
 export async function rekapKehadiranSesi(
   sesiId: number,
-  now: Date = new Date(),
-  opsi?: OpsiRekapKehadiran
+  now: Date = new Date()
 ): Promise<RekapKehadiranSesi | null> {
   const sesi = await prisma.sesiPresensi.findUnique({
     where: { id: sesiId },
@@ -134,9 +128,7 @@ export async function rekapKehadiranSesi(
   });
   if (!sesi) return null;
 
-  const peserta = await ambilPesertaAgenda(sesi.agendaId, {
-    sertakanTtd: opsi?.sertakanTtd,
-  });
+  const peserta = await ambilPesertaAgenda(sesi.agendaId);
   const [presensi, izin] = await Promise.all([
     prisma.presensi.findMany({
       where: { sesiId },
@@ -241,7 +233,7 @@ export async function rekapKehadiranBanyakSesi(
   const hasil = new Map<number, RekapKehadiranSesi>();
   await Promise.all(
     sesiIds.map(async (id) => {
-      const rekap = await rekapKehadiranSesi(id, now, { sertakanTtd: false });
+      const rekap = await rekapKehadiranSesi(id, now);
       if (rekap) hasil.set(id, rekap);
     })
   );
