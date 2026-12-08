@@ -221,15 +221,15 @@ export default async function StoHomePage() {
             {sudahPresensiSemuaBerlangsung ? (
               <div className="p-5 rounded-3xl bg-accent/15 border border-accent/40 shadow-sm">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-11 h-11 rounded-2xl bg-secondary text-white flex items-center justify-center">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-11 h-11 rounded-2xl bg-secondary text-white flex items-center justify-center shrink-0">
                       <CheckCircle2 className="w-5 h-5" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <h3 className="text-sm font-bold tracking-tight text-primary">
                         Sudah Presensi
                       </h3>
-                      <p className="text-[11px] text-slate-muted mt-0.5">
+                      <p className="text-[11px] text-slate-muted mt-0.5 leading-snug">
                         Semua sesi yang sedang berlangsung sudah Anda absen
                       </p>
                     </div>
@@ -247,21 +247,21 @@ export default async function StoHomePage() {
                 href="/scan"
                 className="group block p-5 rounded-3xl bg-primary hover:bg-secondary text-white shadow-md shadow-primary/20 hover:shadow-lg transition-all"
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-white">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-white shrink-0">
                       <QrCode className="w-5 h-5 text-accent" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <h3 className="text-sm font-bold tracking-tight">
                         Scan QR Presensi
                       </h3>
-                      <p className="text-[11px] text-accent/90 mt-0.5">
-                        Buka scanner kamera & GPS
+                      <p className="text-[11px] text-accent/90 mt-0.5 leading-snug">
+                        Buka scanner kamera &amp; GPS
                       </p>
                     </div>
                   </div>
-                  <span className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center text-xs font-semibold group-hover:translate-x-1 transition-transform">
+                  <span className="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center text-xs font-semibold shrink-0 group-hover:translate-x-1 transition-transform">
                     →
                   </span>
                 </div>
@@ -273,21 +273,21 @@ export default async function StoHomePage() {
               href="/kepanitiaan"
               className="group block p-5 rounded-3xl bg-white hover:bg-surface border border-[#E2E8F0] hover:border-secondary shadow-sm hover:shadow-md transition-all text-navy"
             >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-2xl bg-secondary/10 flex items-center justify-center text-secondary">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-11 h-11 rounded-2xl bg-secondary/10 flex items-center justify-center text-secondary shrink-0">
                     <Users className="w-5 h-5" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <h3 className="text-sm font-bold tracking-tight text-primary">
                       Kepanitiaan Saya
                     </h3>
-                    <p className="text-[11px] text-slate-muted mt-0.5">
+                    <p className="text-[11px] text-slate-muted mt-0.5 leading-snug">
                       Lihat susunan proker &amp; divisi kepanitiaan Anda
                     </p>
                   </div>
                 </div>
-                <span className="w-7 h-7 rounded-full bg-surface border border-[#E2E8F0] flex items-center justify-center text-xs font-semibold text-slate-muted group-hover:text-secondary group-hover:translate-x-1 transition-all">
+                <span className="w-7 h-7 rounded-full bg-surface border border-[#E2E8F0] flex items-center justify-center text-xs font-semibold text-slate-muted shrink-0 group-hover:text-secondary group-hover:translate-x-1 transition-all">
                   →
                 </span>
               </div>
