@@ -1,5 +1,5 @@
 // app/(adsek)/dashboard/presensi/[sesi]/page.tsx
-// Layar sesi presensi: proyektor QR dinamis + daftar hadir langsung + TTD otomatis.
+// Layar sesi presensi: proyektor QR dinamis + daftar hadir langsung.
 import { requireAdsek } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { rekapKehadiranSesi } from "@/lib/kehadiran";
@@ -46,10 +46,7 @@ export default async function PresensiSesiPage({ params }: PageProps) {
   const isReadonly =
     data.agenda.proker.periode.status === StatusPeriode.selesai;
 
-  // Sertakan TTD digital STO agar langsung tampil otomatis saat peserta hadir.
-  const rekap = await rekapKehadiranSesi(data.id, new Date(), {
-    sertakanTtd: true,
-  });
+  const rekap = await rekapKehadiranSesi(data.id);
 
   const statusSesi = hitungStatusSesi(data.bukaAt, data.tutupAt);
 
@@ -98,7 +95,7 @@ export default async function PresensiSesiPage({ params }: PageProps) {
             <p className="text-xs text-slate-muted leading-relaxed">
               {statusSesi === "belum_dibuka"
                 ? `QR baru tampil pada ${formatJamIndo(data.bukaAt)}.`
-                : "QR sudah tidak ditampilkan lagi. Anda tetap dapat mengelola daftar hadir, melihat lampiran TTD otomatis, atau melakukan Export PDF di bawah."}
+                : "QR sudah tidak ditampilkan lagi. Anda tetap dapat mengelola daftar hadir atau melakukan Export PDF di bawah."}
             </p>
           </div>
         </div>

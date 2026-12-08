@@ -60,7 +60,8 @@ status_verifikasi: menunggu | diterima | ditolak
 
 periode(id, nama, tgl_mulai, tgl_selesai, status)
 akun_adsek(id, nama, email UNIQUE, firebase_uid UNIQUE NULL, role)
-STO(id, periode_id, nama, nim, email_google UNIQUE, firebase_uid UNIQUE NULL, jabatan, divisi, foto)
+STO(id, periode_id, nama, nim, email_google, firebase_uid NULL, jabatan, divisi, foto,
+    UNIQUE(periode_id, email_google), UNIQUE(periode_id, firebase_uid))
 proker(id, periode_id, nama, deskripsi, dibuat_oleh)
 kepanitiaan(id, proker_id, sto_id, peran, divisi_panitia, UNIQUE(proker_id, sto_id))
 agenda(id, proker_id, jenis, judul, urutan, tgl_pelaksanaan DATE, tgl_selesai DATE NULL,

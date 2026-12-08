@@ -212,7 +212,7 @@ export default async function AdsekDashboardPage() {
                     Data Pengurus STO
                   </h4>
                   <p className="text-xs text-slate-muted mt-1">
-                    Kelola master data pengurus STO, tanda tangan digital, dan impor CSV.
+                    Kelola master data pengurus STO dan impor CSV.
                   </p>
                 </div>
                 <div className="mt-4 flex items-center gap-1 text-xs font-semibold text-secondary">
@@ -335,9 +335,11 @@ export default async function AdsekDashboardPage() {
               </div>
 
               {topPoin.length === 0 ? (
-                <p className="py-6 text-center text-xs text-slate-muted">
-                  Belum ada sesi presensi yang selesai pada periode ini.
-                </p>
+                <div className="flex flex-1 items-center justify-center py-8 text-center">
+                  <p className="max-w-[240px] text-xs leading-relaxed text-slate-muted">
+                    Belum ada sesi presensi yang selesai pada periode ini.
+                  </p>
+                </div>
               ) : (
                 <div className="space-y-3">
                   {topPoin.map((b) => {

@@ -2,6 +2,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   buatPeriodeAction,
@@ -297,16 +298,28 @@ export function PeriodeManager({
                   })}
                 </p>
 
-                {/* Stats */}
+                {/* Stats (Tautan langsung ke data/arsip STO & Proker periode ini) */}
                 <div className="grid grid-cols-2 gap-2 pt-3 border-t border-[#E2E8F0] text-xs">
-                  <div className="flex items-center gap-2 text-navy">
-                    <Users className="w-3.5 h-3.5 text-secondary" />
-                    <span>{item._count.sto} Pengurus STO</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-navy">
-                    <FolderKanban className="w-3.5 h-3.5 text-accent" />
-                    <span>{item._count.proker} Program Kerja</span>
-                  </div>
+                  <Link
+                    href={`/dashboard/sto?periode=${item.id}`}
+                    className="flex items-center gap-2 text-navy hover:text-secondary transition-colors group"
+                    title={`Lihat ${isAktif ? "daftar" : "arsip"} STO ${item.nama}`}
+                  >
+                    <Users className="w-3.5 h-3.5 text-secondary shrink-0" />
+                    <span className="group-hover:underline">
+                      {item._count.sto} Pengurus STO
+                    </span>
+                  </Link>
+                  <Link
+                    href={`/dashboard/proker?periode=${item.id}`}
+                    className="flex items-center gap-2 text-navy hover:text-secondary transition-colors group"
+                    title={`Lihat ${isAktif ? "daftar" : "arsip"} Proker ${item.nama}`}
+                  >
+                    <FolderKanban className="w-3.5 h-3.5 text-accent shrink-0" />
+                    <span className="group-hover:underline">
+                      {item._count.proker} Program Kerja
+                    </span>
+                  </Link>
                 </div>
               </div>
             );

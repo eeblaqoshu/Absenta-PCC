@@ -41,9 +41,7 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const rekap = await rekapKehadiranSesi(sesiId, new Date(), {
-    sertakanTtd: true,
-  });
+  const rekap = await rekapKehadiranSesi(sesiId);
   if (!rekap) {
     return NextResponse.json(
       {

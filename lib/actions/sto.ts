@@ -7,19 +7,6 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { StatusPeriode } from "@prisma/client";
 
-const POLA_DATA_URL_GAMBAR =
-  /^data:image\/(png|jpeg|jpg|webp|svg\+xml)(;charset=utf-8|;utf8)?(;base64)?,.+/i;
-
-const TtdSchema = z
-  .string()
-  .max(700_000, "Ukuran gambar tanda tangan terlalu besar (maks. ±500 KB)")
-  .refine(
-    (val) => val === "__HAPUS__" || POLA_DATA_URL_GAMBAR.test(val),
-    "Format tanda tangan harus berupa gambar PNG, JPG, WEBP, atau SVG"
-  )
-  .optional()
-  .nullable();
-
 const StoInputSchema = z.object({
   nama: z.string().min(2, "Nama minimal 2 karakter"),
   nim: z.string().min(3, "NIM minimal 3 karakter"),
@@ -27,7 +14,6 @@ const StoInputSchema = z.object({
   jabatan: z.string().optional().nullable(),
   divisi: z.string().optional().nullable(),
   foto: z.string().optional().nullable(),
-  ttd: TtdSchema,
 });
 
 export async function tambahStoAction(prevState: unknown, formData: FormData) {
@@ -47,7 +33,6 @@ export async function tambahStoAction(prevState: unknown, formData: FormData) {
       };
     }
 
-    const rawTtd = (formData.get("ttd") as string) || null;
     const rawData = {
       nama: formData.get("nama") as string,
       nim: formData.get("nim") as string,
@@ -55,7 +40,6 @@ export async function tambahStoAction(prevState: unknown, formData: FormData) {
       jabatan: (formData.get("jabatan") as string) || null,
       divisi: (formData.get("divisi") as string) || null,
       foto: (formData.get("foto") as string) || null,
-      ttd: rawTtd,
     };
 
     const parsed = StoInputSchema.safeParse(rawData);
@@ -68,18 +52,21 @@ export async function tambahStoAction(prevState: unknown, formData: FormData) {
       };
     }
 
-    const { nama, nim, emailGoogle, jabatan, divisi, foto, ttd } = parsed.data;
+    const { nama, nim, emailGoogle, jabatan, divisi, foto } = parsed.data;
 
-    // Cek duplikasi email di tabel STO
-    const emailExist = await prisma.sto.findUnique({
-      where: { emailGoogle },
+    // Cek duplikasi email pada periode aktif (lintas periode diperbolehkan agar pengurus yang lanjut bisa didaftarkan ulang)
+    const emailExist = await prisma.sto.findFirst({
+      where: {
+        periodeId: periodeAktif.id,
+        emailGoogle,
+      },
     });
 
     if (emailExist) {
       return {
         error: {
           kode: "EMAIL_SUDAH_TERDAFTAR",
-          pesan: `Email ${emailGoogle} sudah terdaftar pada database STO.`,
+          pesan: `Email ${emailGoogle} sudah terdaftar pada periode ${periodeAktif.nama}.`,
         },
       };
     }
@@ -93,7 +80,6 @@ export async function tambahStoAction(prevState: unknown, formData: FormData) {
         jabatan,
         divisi,
         foto,
-        ttd: ttd && ttd !== "__HAPUS__" ? ttd : null,
       },
     });
 
@@ -115,7 +101,6 @@ export async function ubahStoAction(stoId: number, formData: FormData) {
   try {
     await requireAdsek(["admin", "sekretaris_inti"]);
 
-    const rawTtd = (formData.get("ttd") as string) || null;
     const rawData = {
       nama: formData.get("nama") as string,
       nim: formData.get("nim") as string,
@@ -123,7 +108,6 @@ export async function ubahStoAction(stoId: number, formData: FormData) {
       jabatan: (formData.get("jabatan") as string) || null,
       divisi: (formData.get("divisi") as string) || null,
       foto: (formData.get("foto") as string) || null,
-      ttd: rawTtd,
     };
 
     const parsed = StoInputSchema.safeParse(rawData);
@@ -136,11 +120,37 @@ export async function ubahStoAction(stoId: number, formData: FormData) {
       };
     }
 
-    const { nama, nim, emailGoogle, jabatan, divisi, foto, ttd } = parsed.data;
+    const stoExisting = await prisma.sto.findUnique({
+      where: { id: stoId },
+      include: {
+        periode: { select: { id: true, nama: true, status: true } },
+      },
+    });
 
-    // Cek duplikasi email ke id lain
+    if (!stoExisting) {
+      return {
+        error: {
+          kode: "TIDAK_DITEMUKAN",
+          pesan: "Data STO tidak ditemukan",
+        },
+      };
+    }
+
+    if (stoExisting.periode.status !== StatusPeriode.aktif) {
+      return {
+        error: {
+          kode: "PERIODE_SELESAI",
+          pesan: `Periode ${stoExisting.periode.nama} sudah selesai (read-only). Data STO tidak dapat diubah.`,
+        },
+      };
+    }
+
+    const { nama, nim, emailGoogle, jabatan, divisi, foto } = parsed.data;
+
+    // Cek duplikasi email ke id lain dalam periode yang sama
     const emailExist = await prisma.sto.findFirst({
       where: {
+        periodeId: stoExisting.periodeId,
         emailGoogle,
         NOT: { id: stoId },
       },
@@ -150,13 +160,10 @@ export async function ubahStoAction(stoId: number, formData: FormData) {
       return {
         error: {
           kode: "EMAIL_SUDAH_TERDAFTAR",
-          pesan: `Email ${emailGoogle} sudah digunakan oleh pengurus lain.`,
+          pesan: `Email ${emailGoogle} sudah digunakan oleh pengurus lain pada periode ini.`,
         },
       };
     }
-
-    const updateTtd =
-      ttd === "__HAPUS__" ? { ttd: null } : ttd ? { ttd } : {};
 
     await prisma.sto.update({
       where: { id: stoId },
@@ -167,7 +174,6 @@ export async function ubahStoAction(stoId: number, formData: FormData) {
         jabatan,
         divisi,
         ...(foto ? { foto } : {}),
-        ...updateTtd,
       },
     });
 
@@ -192,6 +198,7 @@ export async function hapusStoAction(stoId: number) {
     const sto = await prisma.sto.findUnique({
       where: { id: stoId },
       include: {
+        periode: { select: { nama: true, status: true } },
         _count: {
           select: { kepanitiaan: true, presensi: true },
         },
@@ -203,6 +210,15 @@ export async function hapusStoAction(stoId: number) {
         error: {
           kode: "TIDAK_DITEMUKAN",
           pesan: "Data STO tidak ditemukan",
+        },
+      };
+    }
+
+    if (sto.periode.status !== StatusPeriode.aktif) {
+      return {
+        error: {
+          kode: "PERIODE_SELESAI",
+          pesan: `Periode ${sto.periode.nama} sudah selesai (read-only). Data STO tidak dapat dihapus.`,
         },
       };
     }
@@ -275,8 +291,9 @@ export async function imporCsvStoAction(barisList: CsvBarisSto[]) {
       };
     }
 
-    // Ambil semua email STO yang sudah ada di database
+    // Ambil semua email STO yang sudah ada pada periode aktif (lintas periode diperbolehkan)
     const existingStos = await prisma.sto.findMany({
+      where: { periodeId: periodeAktif.id },
       select: { emailGoogle: true },
     });
     const existingEmailSet = new Set(existingStos.map((s) => s.emailGoogle.toLowerCase()));
@@ -312,7 +329,7 @@ export async function imporCsvStoAction(barisList: CsvBarisSto[]) {
       }
 
       if (existingEmailSet.has(emailClean)) {
-        pesanGagal.push(`Baris ${noBaris}: Email ${emailClean} sudah terdaftar di sistem.`);
+        pesanGagal.push(`Baris ${noBaris}: Email ${emailClean} sudah terdaftar pada periode ${periodeAktif.nama}.`);
         continue;
       }
 

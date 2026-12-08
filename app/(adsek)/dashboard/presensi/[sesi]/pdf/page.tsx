@@ -64,9 +64,7 @@ export default async function ExportPdfPresensiPage({ params }: PageProps) {
   const sesiId = parseInt(sesi, 10);
   if (Number.isNaN(sesiId)) notFound();
 
-  const rekap = await rekapKehadiranSesi(sesiId, new Date(), {
-    sertakanTtd: true,
-  });
+  const rekap = await rekapKehadiranSesi(sesiId);
   if (!rekap) notFound();
 
   // Cari Ketua Pelaksana dari kepanitiaan proker untuk blok tanda tangan bawah
@@ -77,7 +75,7 @@ export default async function ExportPdfPresensiPage({ params }: PageProps) {
     },
     include: {
       sto: {
-        select: { nama: true, nim: true, ttd: true },
+        select: { nama: true, nim: true },
       },
     },
     orderBy: { id: "asc" },
@@ -94,14 +92,12 @@ export default async function ExportPdfPresensiPage({ params }: PageProps) {
       jabatan: "Ketua Pelaksana",
       nama: ketuaPelaksana.sto.nama,
       nim: ketuaPelaksana.sto.nim,
-      ttd: ketuaPelaksana.sto.ttd,
     };
   } else {
     penandatanganDefault = {
       jabatan: "Sekretaris",
       nama: adsek.nama,
       nim: "",
-      ttd: null,
     };
   }
 
@@ -121,7 +117,6 @@ export default async function ExportPdfPresensiPage({ params }: PageProps) {
         )}
         subjudulDefault={tentukanSubjudulDefault(rekap.targetPeserta)}
         penandatanganDefault={penandatanganDefault}
-        isAdmin={adsek.role === "admin"}
       />
     </div>
   );
